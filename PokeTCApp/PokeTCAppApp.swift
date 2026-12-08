@@ -12,11 +12,11 @@ import ComposableArchitecture
 struct PokeTCAppApp: App {
     var body: some Scene {
         WindowGroup {
-            LandingView(
+            ListView(
                 store: Store(
-                    initialState: PokemonLandingFeature.State()
+                    initialState: PokemonListFeature.State()
                 ) {
-                    PokemonLandingFeature()
+                    PokemonListFeature()
                 }
             )
         }

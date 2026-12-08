@@ -1,5 +1,5 @@
 //
-//  PokemonFeature.swift
+//  PokemonListFeature.swift
 //  TCAApp
 //
 //  Created by Andrea Massari on 06/12/2026.
@@ -9,10 +9,10 @@ import ComposableArchitecture
 import Foundation
 
 @Reducer
-struct PokemonLandingFeature {
+struct PokemonListFeature {
     @ObservableState
     struct State: Equatable {
-        var pokemons: [PokemonSummary] = []
+        var pokemons: [PokemonModel] = []
         var isLoading = false
         var errorMessage: String?
         var pageSize = 20
@@ -21,13 +21,13 @@ struct PokemonLandingFeature {
     enum Action: Equatable {
         case task
         case refreshTapped
-        case pokemonsLoaded([PokemonSummary])
+        case pokemonsLoaded([PokemonModel])
         case pokemonsFailed(String)
     }
     
     enum CancelID { case fetchPokemons }
     
-    @Dependency(\.pokemonClient) var pokemonClient
+    @Dependency(\.listClient) var listClient
     
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -57,12 +57,12 @@ struct PokemonLandingFeature {
         
         return .run { send in
             do {
-                let items = try await pokemonClient.fetchList(limit)
+                let items = try await listClient.fetchList(limit)
                 await send(.pokemonsLoaded(items))
             } catch is CancellationError {
                 // Ignore cancellation when leaving the screen or starting a fresh fetch
             } catch {
-                await send(.pokemonsFailed("Unable to load Pokémon list."))
+                await send(.pokemonsFailed("Unable to load Pokémon list due to \(error)"))
             }
         }
         .cancellable(id: CancelID.fetchPokemons, cancelInFlight: true)

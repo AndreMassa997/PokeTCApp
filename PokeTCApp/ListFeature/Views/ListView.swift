@@ -1,5 +1,5 @@
 //
-//  LandingView.swift
+//  ListView.swift
 //  TCAApp
 //
 //  Created by Andrea Massari on 06/12/2026.
@@ -8,8 +8,12 @@
 import SwiftUI
 import ComposableArchitecture
 
-struct LandingView: View {
-    let store: StoreOf<PokemonLandingFeature>
+struct ListView: View {
+    let store: StoreOf<PokemonListFeature>
+    
+    var items: [GridItem] {
+        Array(repeating: .init(.adaptive(minimum: 120)), count: 2)
+    }
     
     var body: some View {
         NavigationStack {
@@ -31,15 +35,17 @@ struct LandingView: View {
                         .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    List(store.pokemons) { item in
-                        HStack {
-                            Text(item.displayName)
-                                .font(.headline)
-                            Spacer()
-                            Text("#\(item.id)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    ScrollView {
+                        LazyVGrid(columns: items, spacing: 20) {
+                            ForEach(store.pokemons){ value in
+                                NavigationLink{
+                                    
+                                } label: {
+                                    PokemonCell(pokemon: value)
+                                }
+                            }
                         }
+                        .padding(EdgeInsets(top: 10, leading: 20, bottom: 20, trailing: 20))
                     }
                     .refreshable {
                         await store.send(.refreshTapped).finish()
@@ -54,6 +60,15 @@ struct LandingView: View {
     }
 }
 
+#Preview("Real data") {
+    ListView(
+        store: Store(
+            initialState: PokemonListFeature.State()
+        ) {
+            PokemonListFeature()
+        }
+    )
+}
 
 #Preview("Loaded List") {
     let baseURL = "https://pokeapi.co/api/v2/"
@@ -68,27 +83,37 @@ struct LandingView: View {
         8: "wartortle",
         9: "blastoise"
     ]
-    LandingView(
+    ListView(
         store: Store(
-            initialState: PokemonLandingFeature.State(
+            initialState: PokemonListFeature.State(
                 pokemons: pokemons.map { id, name in
-                    PokemonSummary(
+                    PokemonModel(
+                        id: id,
                         name: name,
-                        url: URL(string: "\(baseURL)/\(name)")!,
-                        id: id
+                        height: 0,
+                        weight: 0,
+                        abilities: [],
+                        sprites: nil,
+                        stats: nil,
+                        types: nil
                     )
                 }
             )
         ) {
-            PokemonLandingFeature()
+            PokemonListFeature()
         } withDependencies: {
             // Since pokemons is non-empty, .task won't overwrite it; pull-to-refresh will return these items
-            $0.pokemonClient.fetchList = { _ in
+            $0.listClient.fetchList = { _ in
                 [pokemons[1]!, pokemons[2]!].enumerated().map { index, name in
-                    PokemonSummary(
+                    PokemonModel(
+                        id: index,
                         name: name,
-                        url: URL(string: "\(baseURL)/\(name)")!,
-                        id: index
+                        height: 0,
+                        weight: 0,
+                        abilities: [],
+                        sprites: nil,
+                        stats: nil,
+                        types: nil
                     )
                 }
             }
@@ -97,22 +122,27 @@ struct LandingView: View {
 }
 
 #Preview("Live Fetch (Mocked)") {
-    LandingView(
-        store: Store(initialState: PokemonLandingFeature.State()) {
-            PokemonLandingFeature()
+    ListView(
+        store: Store(initialState: PokemonListFeature.State()) {
+            PokemonListFeature()
         } withDependencies: {
             // Starts empty so .task triggers fetchList automatically when the preview opens
-            $0.pokemonClient.fetchList = { _ in
+            $0.listClient.fetchList = { _ in
                 try await Task.sleep(for: .milliseconds(400))
                 let baseURL = "https://pokeapi.co/api/v2/"
                 return [1: "bulbasaur",
                  2: "ivysaur",
                  3: "venusaur"
-                ].map { id, name in
-                    PokemonSummary(
+                ].map { id,name in
+                    PokemonModel(
+                        id: id,
                         name: name,
-                        url: URL(string: "\(baseURL)/\(name)")!,
-                        id: id
+                        height: 0,
+                        weight: 0,
+                        abilities: [],
+                        sprites: nil,
+                        stats: nil,
+                        types: nil
                     )
                 }
             }
@@ -121,13 +151,13 @@ struct LandingView: View {
 }
 
 #Preview("Loading") {
-    LandingView(
+    ListView(
         store: Store(
-            initialState: PokemonLandingFeature.State(isLoading: true)
+            initialState: PokemonListFeature.State(isLoading: true)
         ) {
-            PokemonLandingFeature()
+            PokemonListFeature()
         } withDependencies: {
-            $0.pokemonClient.fetchList = { _ in
+            $0.listClient.fetchList = { _ in
                 try await Task.sleep(for: .seconds(60))
                 return []
             }
@@ -136,15 +166,15 @@ struct LandingView: View {
 }
 
 #Preview("Error State") {
-    LandingView(
+    ListView(
         store: Store(
-            initialState: PokemonLandingFeature.State(
+            initialState: PokemonListFeature.State(
                 errorMessage: "Unable to load Pokémon list."
             )
         ) {
-            PokemonLandingFeature()
+            PokemonListFeature()
         } withDependencies: {
-            $0.pokemonClient.fetchList = { _ in
+            $0.listClient.fetchList = { _ in
                 throw URLError(.notConnectedToInternet)
             }
         }
