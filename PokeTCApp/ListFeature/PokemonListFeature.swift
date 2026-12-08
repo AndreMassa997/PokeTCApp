@@ -1,6 +1,6 @@
 //
 //  PokemonListFeature.swift
-//  TCAApp
+//  PokeTCApp
 //
 //  Created by Andrea Massari on 06/12/2026.
 //

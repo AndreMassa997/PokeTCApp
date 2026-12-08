@@ -1,6 +1,6 @@
 //
 //  CachedAsyncImage.swift
-//  PokedexApp_Combine-SwiftUI
+//  PokeTCApp
 //
 //  Created by Andrea Massari on 21/07/23.
 //

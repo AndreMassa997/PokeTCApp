@@ -1,6 +1,6 @@
 //
 //  ListView.swift
-//  TCAApp
+//  PokeTCApp
 //
 //  Created by Andrea Massari on 06/12/2026.
 //
@@ -19,7 +19,12 @@ struct ListView: View {
         NavigationStack {
             ZStack {
                 if store.isLoading && store.pokemons.isEmpty {
-                    ProgressView("Loading Pokémons...")
+                    VStack {
+                        LoaderView()
+                        Text("Loading Pokémon List...")
+                            .font(.footnote)
+                    }
+                    
                 } else if let errorMessage = store.errorMessage, store.pokemons.isEmpty {
                     ContentUnavailableView {
                         Label(
@@ -51,6 +56,11 @@ struct ListView: View {
                             }
                         }
                         .padding(EdgeInsets(top: 10, leading: 20, bottom: 20, trailing: 20))
+                        if store.isLoading {
+                            VStack {
+                                LoaderView()
+                            }
+                        }
                     }
                     .refreshable {
                         await store.send(.refreshTapped).finish()

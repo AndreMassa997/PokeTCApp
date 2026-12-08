@@ -1,6 +1,6 @@
 //
 //  PokemonModel.swift
-//  PokeDexApp
+//  PokeTCApp
 //
 //  Created by Andrea Massari on 25/02/21.
 //
