@@ -42,6 +42,11 @@ struct ListView: View {
                                     
                                 } label: {
                                     PokemonCell(pokemon: value)
+                                        .task {
+                                            if value == store.pokemons.last {
+                                                await store.send(.loadMoreItems).finish()
+                                            }
+                                        }
                                 }
                             }
                         }
@@ -54,7 +59,7 @@ struct ListView: View {
             }
             .navigationTitle("Pokédex")
             .task {
-                await store.send(.task).finish()
+                await store.send(.initialLoad).finish()
             }
         }
     }
@@ -79,7 +84,7 @@ struct ListView: View {
         } withDependencies: {
             $0.listClient.fetchList = { _ in
                 try await Task.sleep(for: .seconds(60))
-                return []
+                return ([], nil)
             }
         }
     )

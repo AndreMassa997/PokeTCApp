@@ -9,21 +9,19 @@ import ComposableArchitecture
 import Foundation
 
 struct ListClient: Sendable {
-    var fetchList: @Sendable (_ limit: Int) async throws -> [PokemonModel]
+    var fetchList: @Sendable (_ url: URL) async throws -> (pokemons: [PokemonModel], nextURL: URL?)
 }
 
 extension ListClient: DependencyKey {
     static let liveValue = Self(
-        fetchList: { limit in
-            var components = URLComponents(string: "https://pokeapi.co/api/v2/pokemon")!
-            components.queryItems = [.init(name: "limit", value: "\(limit)")]
-            
-            let (data, response) = try await URLSession.shared.data(from: components.url!)
+        fetchList: { url in
+            let (data, response) = try await URLSession.shared.data(from: url)
             guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
                 print("🔴 API Error: \(response.description)")
                 throw URLError(.badServerResponse)
             }
-            guard let results = try JSONDecoder().decode(ListModel.self, from: data).results else {
+            guard let list = try? JSONDecoder().decode(ListModel.self, from: data),
+                  let results = list.results else {
                 print("🔴 API Error: decoding error")
                 throw URLError(.cannotDecodeContentData)
             }
@@ -42,7 +40,7 @@ extension ListClient: DependencyKey {
                     .sorted { $0.id < $1.id }
                     .map(\.pokemon)
             }
-            return pokemons
+            return (pokemons, list.next)
         }
     )
     
@@ -59,7 +57,7 @@ extension ListClient: DependencyKey {
         return (pokemon.id, pokemon)
     }
     
-    static let testValue = Self(fetchList: { _ in [] })
+    static let testValue = Self(fetchList: { _ in ([], nil) })
 }
 
 extension DependencyValues {
