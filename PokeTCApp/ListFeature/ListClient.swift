@@ -10,7 +10,7 @@ import Foundation
 
 struct ListClient: Sendable {
     var fetchList: @Sendable (_ url: URL) async throws -> (pokemons: [PokemonModel], nextURL: URL?)
-    var fetchPokemon: @Sendable (_ url: URL) async throws -> (id: Int, pokemon: PokemonModel?)
+    var fetchPokemon: @Sendable (_ url: URL) async throws -> (id: Int, pokemon: PokemonModel)
 }
 
 extension ListClient: DependencyKey {
@@ -35,7 +35,7 @@ extension ListClient: DependencyKey {
             throw URLError(.cannotDecodeContentData)
         }
         let pokemons = try await withThrowingTaskGroup(of: (id: Int, pokemon: PokemonModel).self) { group in
-            for (id, item) in results.enumerated() {
+            for item in results {
                 group.addTask {
                     try await fetchPokemon(from: item.url)
                 }
@@ -55,8 +55,14 @@ extension ListClient: DependencyKey {
     private static func fetchPokemon(from url: URL?) async throws -> (id: Int, pokemon: PokemonModel) {
         guard let url else { throw URLError(.badURL) }
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
+        guard let httpResponse = response as? HTTPURLResponse else {
             print("🔴 API Error: \(response.description)")
+            throw URLError(.badServerResponse)
+        }
+        guard 404 != httpResponse.statusCode else {
+            throw URLError(.fileDoesNotExist)
+        }
+        guard (200..<300).contains(httpResponse.statusCode) else {
             throw URLError(.badServerResponse)
         }
         let decoder = JSONDecoder()
@@ -67,7 +73,7 @@ extension ListClient: DependencyKey {
     
     static let testValue = Self(
         fetchList: { _ in ([], nil)},
-        fetchPokemon: { _ in (0, nil) }
+        fetchPokemon: { _ in (0, PokemonModel.testValue) }
     )
 }
 

@@ -10,12 +10,55 @@ import Foundation
 
 @Reducer
 struct PokemonListFeature {
+    enum LoadingError: Error, Equatable, Sendable {
+        case serverError(Error)
+        case pokemonNotFound
+        
+        static func == (lhs: PokemonListFeature.LoadingError, rhs: PokemonListFeature.LoadingError) -> Bool {
+            switch (lhs, rhs) {
+            case (.serverError(let lhsError), .serverError(let rhsError)):
+                return lhsError.localizedDescription == rhsError.localizedDescription
+            case (.pokemonNotFound, .pokemonNotFound):
+                return true
+            default:
+                return false
+            }
+        }
+        
+        var message: String {
+            switch self {
+            case .serverError(let error):
+                "Unable to load pokémons due to the following error: \(error.localizedDescription)"
+            case .pokemonNotFound:
+                "The searched pokémon is not found"
+            }
+        }
+        
+        var imageName: String {
+            switch self {
+            case .serverError:
+                "wifi.exclamationmark"
+            case .pokemonNotFound:
+                "exclamationmark.magnifyingglass"
+            }
+        }
+        
+        var buttonText: String {
+            switch self {
+            case .serverError:
+                "Try again"
+            case .pokemonNotFound:
+                "Reset search"
+            }
+        }
+    }
+    
     @ObservableState
     struct State: Equatable {
         var pokemons: [PokemonModel] = []
         var searchedPokemons: [PokemonModel]?
         var isLoading = false
-        var errorMessage: String?
+        var error: LoadingError?
         var nextURL: URL?
         var searchText: String = ""
         
@@ -31,7 +74,7 @@ struct PokemonListFeature {
         case pokemonsLoaded([PokemonModel], nextURL: URL?)
         case pokemonsFound([PokemonModel])
         case loadMoreItems
-        case pokemonsFailed(String)
+        case pokemonsFailed(LoadingError)
         case resetResearch
     }
     
@@ -47,7 +90,7 @@ struct PokemonListFeature {
             case .binding(\.searchText):
                 return searchPokemon(idOrName: state.searchText, state: &state)
             case .binding:
-                    return .none
+                return .none
             case .initialLoad:
                 guard state.pokemons.isEmpty else { return .none }
                 return startLoading(state: &state)
@@ -55,24 +98,24 @@ struct PokemonListFeature {
                 state.pokemons.removeAll()
                 state.nextURL = nil
                 return startLoading(state: &state)
-            case let .pokemonsLoaded(items, url):
+            case .pokemonsLoaded(let items, let url):
                 state.isLoading = false
-                state.errorMessage = nil
+                state.error = nil
                 state.pokemons += items
                 state.nextURL = url
                 return .none
             case .pokemonsFound(let items):
                 state.isLoading = false
-                state.errorMessage = nil
+                state.error = nil
                 state.searchedPokemons = items
                 return.none
             case .loadMoreItems:
                 state.isLoading = true
-                state.errorMessage = nil
+                state.error = nil
                 return startLoading(state: &state)
-            case let .pokemonsFailed(message):
+            case .pokemonsFailed(let error):
                 state.isLoading = false
-                state.errorMessage = message
+                state.error = error
                 if state.isSearching {
                     state.searchedPokemons = nil
                 }
@@ -87,7 +130,7 @@ struct PokemonListFeature {
     
     private func startLoading(state: inout State) -> Effect<Action> {
         state.isLoading = true
-        state.errorMessage = nil
+        state.error = nil
         let url = state.nextURL ?? URL(string: "https://pokeapi.co/api/v2/pokemon?offset=0&limit=20")!
         
         return .run { send in
@@ -98,7 +141,7 @@ struct PokemonListFeature {
             } catch is CancellationError {
                 // Ignore cancellation when leaving the screen or starting a fresh fetch
             } catch {
-                await send(.pokemonsFailed("Unable to load Pokémon list due to \(error)"))
+                await send(.pokemonsFailed(.serverError(error)))
             }
         }
         .cancellable(id: CancelID.fetchPokemons, cancelInFlight: true)
@@ -106,7 +149,7 @@ struct PokemonListFeature {
     
     private func searchPokemon(idOrName: String, state: inout State) -> Effect<Action> {
         state.isLoading = true
-        state.errorMessage = nil
+        state.error = nil
         
         guard !idOrName.isEmpty else { return .none }
         
@@ -123,8 +166,18 @@ struct PokemonListFeature {
         
         let url = URL(string: "https://pokeapi.co/api/v2/pokemon/\(idOrName.lowercased())")!
         return .run { send in
+            do {
+                let pokemon = try await listClient.fetchPokemon(url).pokemon
+                await send(.pokemonsFound([pokemon]))
+            } catch {
+                guard case URLError.fileDoesNotExist = error else {
+                    await send(.pokemonsFailed(.serverError(error)))
+                    return
+                }
+                await send(.pokemonsFailed(.pokemonNotFound))
+            }
             guard let pokemon = try? await listClient.fetchPokemon(url).pokemon else {
-                await send(.pokemonsFailed("Pokemon not found"))
+                await send(.pokemonsFailed(.pokemonNotFound))
                 return
             }
             await send(.pokemonsFound([pokemon]))

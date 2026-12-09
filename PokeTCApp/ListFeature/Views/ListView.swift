@@ -60,14 +60,14 @@ struct ListView: View {
                         Text("Loading Pokémon List...")
                             .font(.footnote)
                     }
-                } else if let errorMessage = store.errorMessage, pokemons.isEmpty {
+                } else if let error = store.error, pokemons.isEmpty {
                     ContentUnavailableView {
                         Label(
-                            "Couldn't Load List",
-                            systemImage: "wifi.exclamationmark"
+                            "",
+                            systemImage: error.imageName
                         )
                     } description: {
-                        Text(errorMessage)
+                        Text(error.message)
                     } actions: {
                         Button("Retry") {
                             store.send(.refreshTapped)
@@ -109,39 +109,6 @@ struct ListView: View {
     }
 }
 
-private struct PokemonList: View {
-    let pokemons: [PokemonModel]
-    var onScrollBottom: () async -> Void
-    
-   
-    
-    var body: some View {
-        
-    }
-}
-
-private struct PokemonSearchResultList: View {
-    let pokemons: [PokemonModel]
-    
-    var items: [GridItem] {
-        Array(repeating: .init(.adaptive(minimum: 120)), count: 2)
-    }
-    
-    var body: some View {
-        VStack {
-            LazyVGrid(columns: items, spacing: 20) {
-                ForEach(pokemons){ value in
-                    NavigationLink{
-                        
-                    } label: {
-                        PokemonCell(pokemon: value)
-                    }
-                }
-            }
-        }
-    }
-}
-
 #Preview("Real data") {
     ListView(
         store: Store(
@@ -167,16 +134,33 @@ private struct PokemonSearchResultList: View {
     )
 }
 
-#Preview("Error State") {
+#Preview("Server Error State") {
     ListView(
         store: Store(
             initialState: PokemonListFeature.State(
-                errorMessage: "Unable to load Pokémon list."
+                error: .serverError(NSError(domain: "", code: 0))
             )
         ) {
             PokemonListFeature()
         } withDependencies: {
             $0.listClient.fetchList = { _ in
+                throw URLError(.notConnectedToInternet)
+            }
+        }
+    )
+}
+
+#Preview("Pokemon not found error state") {
+    ListView(
+        store: Store(
+            initialState: PokemonListFeature.State(
+                error: .pokemonNotFound,
+                searchText: "Prova"
+            )
+        ) {
+            PokemonListFeature()
+        } withDependencies: {
+            $0.listClient.fetchPokemon = { _ in
                 throw URLError(.notConnectedToInternet)
             }
         }
