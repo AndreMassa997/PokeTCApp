@@ -63,7 +63,7 @@ struct PokemonCell: View {
             abilities: nil,
             sprites: nil,
             stats: nil,
-            types: nil
+            types: [.init(type: .init(name: .grass))]
         )
     )
 }
