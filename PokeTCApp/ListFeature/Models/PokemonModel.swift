@@ -24,17 +24,6 @@ struct PokemonModel: Equatable, Identifiable, Decodable, Sendable {
     let sprites: Sprites?
     let stats: [Stats]?
     let types: [TypeElement]?
-    
-    static let testValue = PokemonModel(
-        id: 1,
-        name: "test",
-        height: 0,
-        weight: 0,
-        abilities: nil,
-        sprites: nil,
-        stats: nil,
-        types: nil
-    )
 }
 
 // MARK: Ability

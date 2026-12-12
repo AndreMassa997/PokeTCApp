@@ -18,19 +18,11 @@
 			remoteGlobalIDString = AD3F2D6630C6A55400D72E36;
 			remoteInfo = PokeTCApp;
 		};
-		AD3F2D7F30C6A55600D72E36 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AD3F2D5F30C6A55400D72E36 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AD3F2D6630C6A55400D72E36;
-			remoteInfo = PokeTCApp;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		AD3F2D6730C6A55400D72E36 /* PokeTCApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PokeTCApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD3F2D7430C6A55600D72E36 /* PokeTCAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PokeTCAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		AD3F2D7E30C6A55600D72E36 /* PokeTCAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PokeTCAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -42,11 +34,6 @@
 		AD3F2D7730C6A55600D72E36 /* PokeTCAppTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PokeTCAppTests;
-			sourceTree = "<group>";
-		};
-		AD3F2D8130C6A55600D72E36 /* PokeTCAppUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PokeTCAppUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -67,13 +54,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AD3F2D7B30C6A55600D72E36 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -82,7 +62,6 @@
 			children = (
 				AD3F2D6930C6A55400D72E36 /* PokeTCApp */,
 				AD3F2D7730C6A55600D72E36 /* PokeTCAppTests */,
-				AD3F2D8130C6A55600D72E36 /* PokeTCAppUITests */,
 				AD3F2D9230C6F02F00D72E36 /* Frameworks */,
 				AD3F2D6830C6A55400D72E36 /* Products */,
 			);
@@ -93,7 +72,6 @@
 			children = (
 				AD3F2D6730C6A55400D72E36 /* PokeTCApp.app */,
 				AD3F2D7430C6A55600D72E36 /* PokeTCAppTests.xctest */,
-				AD3F2D7E30C6A55600D72E36 /* PokeTCAppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -154,29 +132,6 @@
 			productReference = AD3F2D7430C6A55600D72E36 /* PokeTCAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		AD3F2D7D30C6A55600D72E36 /* PokeTCAppUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = AD3F2D8E30C6A55600D72E36 /* Build configuration list for PBXNativeTarget "PokeTCAppUITests" */;
-			buildPhases = (
-				AD3F2D7A30C6A55600D72E36 /* Sources */,
-				AD3F2D7B30C6A55600D72E36 /* Frameworks */,
-				AD3F2D7C30C6A55600D72E36 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				AD3F2D8030C6A55600D72E36 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				AD3F2D8130C6A55600D72E36 /* PokeTCAppUITests */,
-			);
-			name = PokeTCAppUITests;
-			packageProductDependencies = (
-			);
-			productName = PokeTCAppUITests;
-			productReference = AD3F2D7E30C6A55600D72E36 /* PokeTCAppUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -191,10 +146,6 @@
 						CreatedOnToolsVersion = 26.2;
 					};
 					AD3F2D7330C6A55600D72E36 = {
-						CreatedOnToolsVersion = 26.2;
-						TestTargetID = AD3F2D6630C6A55400D72E36;
-					};
-					AD3F2D7D30C6A55600D72E36 = {
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = AD3F2D6630C6A55400D72E36;
 					};
@@ -219,7 +170,6 @@
 			targets = (
 				AD3F2D6630C6A55400D72E36 /* PokeTCApp */,
 				AD3F2D7330C6A55600D72E36 /* PokeTCAppTests */,
-				AD3F2D7D30C6A55600D72E36 /* PokeTCAppUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -233,13 +183,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AD3F2D7230C6A55600D72E36 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AD3F2D7C30C6A55600D72E36 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -263,13 +206,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AD3F2D7A30C6A55600D72E36 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -277,11 +213,6 @@
 			isa = PBXTargetDependency;
 			target = AD3F2D6630C6A55400D72E36 /* PokeTCApp */;
 			targetProxy = AD3F2D7530C6A55600D72E36 /* PBXContainerItemProxy */;
-		};
-		AD3F2D8030C6A55600D72E36 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AD3F2D6630C6A55400D72E36 /* PokeTCApp */;
-			targetProxy = AD3F2D7F30C6A55600D72E36 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -515,46 +446,6 @@
 			};
 			name = Release;
 		};
-		AD3F2D8F30C6A55600D72E36 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = L2NCR6T884;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mytests.PokeTCAppUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = PokeTCApp;
-			};
-			name = Debug;
-		};
-		AD3F2D9030C6A55600D72E36 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = L2NCR6T884;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mytests.PokeTCAppUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = PokeTCApp;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -581,15 +472,6 @@
 			buildConfigurations = (
 				AD3F2D8C30C6A55600D72E36 /* Debug */,
 				AD3F2D8D30C6A55600D72E36 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		AD3F2D8E30C6A55600D72E36 /* Build configuration list for PBXNativeTarget "PokeTCAppUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				AD3F2D8F30C6A55600D72E36 /* Debug */,
-				AD3F2D9030C6A55600D72E36 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

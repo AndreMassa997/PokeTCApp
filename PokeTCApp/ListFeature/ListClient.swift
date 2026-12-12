@@ -14,17 +14,21 @@ struct ListClient: Sendable {
 }
 
 extension ListClient: DependencyKey {
-    static let liveValue = Self(
-        fetchList: { url in
-            try await fetchList(from: url)
-        },
-        fetchPokemon: { url in
-            try await fetchPokemon(from: url)
-        }
-    )
+    static let liveValue = live()
     
-    private static func fetchList(from url: URL) async throws -> (pokemons: [PokemonModel], nextURL: URL?) {
-        let (data, response) = try await URLSession.shared.data(from: url)
+    static func live(session: URLSession = .shared) -> Self {
+        Self(
+            fetchList: { url in
+                try await fetchList(from: url, session: session)
+            },
+            fetchPokemon: { url in
+                try await fetchPokemon(from: url, session: session)
+            }
+        )
+    }
+    
+    private static func fetchList(from url: URL, session: URLSession) async throws -> (pokemons: [PokemonModel], nextURL: URL?) {
+        let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
             print("🔴 API Error: \(response.description)")
             throw URLError(.badServerResponse)
@@ -37,7 +41,7 @@ extension ListClient: DependencyKey {
         let pokemons = try await withThrowingTaskGroup(of: (id: Int, pokemon: PokemonModel).self) { group in
             for item in results {
                 group.addTask {
-                    try await fetchPokemon(from: item.url)
+                    try await fetchPokemon(from: item.url, session: session)
                 }
             }
             var pokemons: [(id: Int, pokemon: PokemonModel)] = []
@@ -52,9 +56,9 @@ extension ListClient: DependencyKey {
         return (pokemons, list.next)
     }
     
-    private static func fetchPokemon(from url: URL?) async throws -> (id: Int, pokemon: PokemonModel) {
+    private static func fetchPokemon(from url: URL?, session: URLSession) async throws -> (id: Int, pokemon: PokemonModel) {
         guard let url else { throw URLError(.badURL) }
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse else {
             print("🔴 API Error: \(response.description)")
             throw URLError(.badServerResponse)
@@ -70,11 +74,6 @@ extension ListClient: DependencyKey {
         let pokemon = try decoder.decode(PokemonModel.self, from: data)
         return (pokemon.id, pokemon)
     }
-    
-    static let testValue = Self(
-        fetchList: { _ in ([], nil)},
-        fetchPokemon: { _ in (0, PokemonModel.testValue) }
-    )
 }
 
 extension DependencyValues {
