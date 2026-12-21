@@ -176,11 +176,6 @@ struct PokemonListFeature {
                 }
                 await send(.pokemonsFailed(.pokemonNotFound))
             }
-            guard let pokemon = try? await listClient.fetchPokemon(url).pokemon else {
-                await send(.pokemonsFailed(.pokemonNotFound))
-                return
-            }
-            await send(.pokemonsFound([pokemon]))
         }
         .cancellable(id: CancelID.searchPokemons, cancelInFlight: true)
     }
