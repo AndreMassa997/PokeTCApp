@@ -11,15 +11,62 @@ import ComposableArchitecture
 struct ListView: View {
     @Bindable var store: StoreOf<PokemonListFeature>
     
-    private var items: [GridItem] {
+    private var columns: [GridItem] {
         Array(repeating: .init(.adaptive(minimum: 120)), count: 2)
     }
     
-    private var pokemons: [PokemonModel] {
-        guard store.isSearching else {
-            return store.pokemons
+    private var displayedPokemons: [PokemonModel] {
+        if store.isSearching {
+            return store.search.results ?? []
         }
-        return store.searchedPokemons ?? []
+        return store.pokemons
+    }
+
+    private var isActiveLoading: Bool {
+        store.isSearching ? store.search.isLoading : store.isLoading
+    }
+    
+    struct DisplayError: Equatable {
+        let message: String
+        let imageName: String
+        let buttonTitle: String
+    }
+
+    private var activeDisplayError: DisplayError? {
+        if store.isSearching {
+            guard let searchError = store.search.error else { return nil }
+            switch searchError {
+            case .notFound:
+                return DisplayError(
+                    message: "The searched pokémon is not found",
+                    imageName: "exclamationmark.magnifyingglass",
+                    buttonTitle: "Reset search"
+                )
+            case .offline:
+                return DisplayError(
+                    message: "You are offline. Check your connection.",
+                    imageName: "wifi.slash",
+                    buttonTitle: "Try again"
+                )
+            case let .server(code):
+                let suffix = code.map { " (HTTP \($0))" } ?? ""
+                return DisplayError(
+                    message: "Unable to load pokémons\(suffix).",
+                    imageName: "wifi.exclamationmark",
+                    buttonTitle: "Try again"
+                )
+            }
+        } else {
+            guard let listError = store.error else { return nil }
+            switch listError {
+            case .serverError(let error):
+                return DisplayError(
+                    message: "Unable to load pokémons: \(error.localizedDescription)",
+                    imageName: "wifi.exclamationmark",
+                    buttonTitle: "Try again"
+                )
+            }
+        }
     }
     
     var body: some View {
@@ -29,74 +76,9 @@ struct ListView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(height: 100)
-                TextField("Search name or id", text: $store.searchText)
-                    .padding(.horizontal, 40)
-                    .frame(height: 45)
-                    .background(Color(#colorLiteral(red: 0.9294475317, green: 0.9239223003, blue: 0.9336946607, alpha: 1)))
-                    .clipped()
-                    .cornerRadius(22)
-                    .overlay(
-                        HStack {
-                            Image(systemName: "magnifyingglass")
-                                .foregroundColor(.gray)
-                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                                .padding(.leading, 16)
-                            if store.isSearching {
-                                Button {
-                                    store.send(.resetResearch)
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundColor(.gray)
-                                        .frame(width: 30,
-                                               height: 30, alignment: .trailing)
-                                        .padding(.trailing, 16)
-                                }
-                            }
-                        }
-                    )
-                if store.isLoading && pokemons.isEmpty {
-                    VStack {
-                        LoaderView()
-                        Text("Loading Pokémon List...")
-                            .font(.footnote)
-                    }
-                } else if let error = store.error, pokemons.isEmpty {
-                    ContentUnavailableView {
-                        Label(
-                            "",
-                            systemImage: error.imageName
-                        )
-                    } description: {
-                        Text(error.message)
-                    } actions: {
-                        Button("Retry") {
-                            store.send(.refreshTapped)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                } else {
-                    LazyVGrid(columns: items, spacing: 20) {
-                        ForEach(pokemons){ value in
-                            NavigationLink{
-                                
-                            } label: {
-                                PokemonCell(pokemon: value)
-                                    .task {
-                                        if value == pokemons.last {
-                                            await store.send(.loadMoreItems).finish()
-                                        }
-                                    }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 10)
-                    
-                    if store.isLoading {
-                        VStack {
-                            LoaderView()
-                        }
-                    }
-                }
+                PokemonSearchView(store: store.scope(state: \.search, action: \.search))
+                
+                gridContent
             }
             .padding(.horizontal, 16)
             .refreshable {
@@ -104,6 +86,55 @@ struct ListView: View {
             }
             .task {
                 await store.send(.initialLoad).finish()
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var gridContent: some View {
+        if isActiveLoading && displayedPokemons.isEmpty {
+            VStack(spacing: 8) {
+                LoaderView()
+                Text(store.isSearching ? "Searching Pokémon..." : "Loading Pokémon List...")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.top, 32)
+        } else if let error = activeDisplayError, displayedPokemons.isEmpty {
+            ContentUnavailableView {
+                Label("", systemImage: error.imageName)
+            } description: {
+                Text(error.message)
+            } actions: {
+                Button(error.buttonTitle) {
+                    if store.isSearching {
+                        store.send(.search(.clear))
+                    } else {
+                        store.send(.refreshTapped)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        } else {
+            LazyVGrid(columns: columns, spacing: 20) {
+                ForEach(displayedPokemons) { pokemon in
+                    NavigationLink {
+                        // Destination dettaglio
+                    } label: {
+                        PokemonCell(pokemon: pokemon)
+                            .task(id: pokemon.id) {
+                                guard !store.isSearching, pokemon.id == displayedPokemons.last?.id else {
+                                    return
+                                }
+                                await store.send(.loadMoreItems).finish()
+                            }
+                    }
+                }
+            }
+            .padding(.vertical, 10)
+
+            if !store.isSearching && store.isLoading {
+                LoaderView()
             }
         }
     }
@@ -150,19 +181,19 @@ struct ListView: View {
     )
 }
 
-#Preview("Pokemon not found error state") {
-    ListView(
-        store: Store(
-            initialState: PokemonListFeature.State(
-                error: .pokemonNotFound,
-                searchText: "Prova"
-            )
-        ) {
-            PokemonListFeature()
-        } withDependencies: {
-            $0.listClient.fetchPokemon = { _ in
-                throw URLError(.notConnectedToInternet)
-            }
-        }
-    )
-}
+//#Preview("Pokemon not found error state") {
+//    ListView(
+//        store: Store(
+//            initialState: PokemonListFeature.State(
+//                error: .none,
+//                searchText: "Prova"
+//            )
+//        ) {
+//            PokemonListFeature()
+//        } withDependencies: {
+//            $0.listClient.fetchPokemon = { _ in
+//                throw URLError(.notConnectedToInternet)
+//            }
+//        }
+//    )
+//}

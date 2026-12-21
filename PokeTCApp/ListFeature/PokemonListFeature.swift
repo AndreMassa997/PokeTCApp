@@ -12,43 +12,11 @@ import Foundation
 struct PokemonListFeature {
     enum LoadingError: Error, Equatable, Sendable {
         case serverError(Error)
-        case pokemonNotFound
         
         static func == (lhs: PokemonListFeature.LoadingError, rhs: PokemonListFeature.LoadingError) -> Bool {
             switch (lhs, rhs) {
             case (.serverError(let lhsError), .serverError(let rhsError)):
                 return lhsError.localizedDescription == rhsError.localizedDescription
-            case (.pokemonNotFound, .pokemonNotFound):
-                return true
-            default:
-                return false
-            }
-        }
-        
-        var message: String {
-            switch self {
-            case .serverError(let error):
-                "Unable to load pokémons due to the following error: \(error.localizedDescription)"
-            case .pokemonNotFound:
-                "The searched pokémon is not found"
-            }
-        }
-        
-        var imageName: String {
-            switch self {
-            case .serverError:
-                "wifi.exclamationmark"
-            case .pokemonNotFound:
-                "exclamationmark.magnifyingglass"
-            }
-        }
-        
-        var buttonText: String {
-            switch self {
-            case .serverError:
-                "Try again"
-            case .pokemonNotFound:
-                "Reset search"
             }
         }
     }
@@ -56,59 +24,51 @@ struct PokemonListFeature {
     @ObservableState
     struct State: Equatable {
         var pokemons: [PokemonModel] = []
-        var searchedPokemons: [PokemonModel]?
+        var search = PokemonSearchFeature.State()
         var isLoading = false
         var error: LoadingError?
         var nextURL: URL?
-        var searchText: String = ""
         
         var isSearching: Bool {
-            !searchText.isEmpty
+            !search.query.isEmpty
         }
     }
     
-    enum Action: BindableAction, Equatable {
-        case binding(BindingAction<State>)
+    enum Action: Equatable {
+        case search(PokemonSearchFeature.Action)
         case initialLoad
         case refreshTapped
         case pokemonsLoaded([PokemonModel], nextURL: URL?)
-        case pokemonsFound([PokemonModel])
         case loadMoreItems
         case pokemonsFailed(LoadingError)
-        case resetResearch
     }
     
-    enum CancelID { case fetchPokemons, searchPokemons }
+    enum CancelID { case fetchPokemons }
     
     @Dependency(\.listClient) var listClient
     
     var body: some ReducerOf<Self> {
-        BindingReducer()
+        Scope(state: \.search, action: \.search) {
+            PokemonSearchFeature()
+        }
         
         Reduce { state, action in
             switch action {
-            case .binding(\.searchText):
-                return searchPokemon(idOrName: state.searchText, state: &state)
-            case .binding:
-                return .none
             case .initialLoad:
                 guard state.pokemons.isEmpty else { return .none }
                 return startLoading(state: &state)
             case .refreshTapped:
                 state.pokemons.removeAll()
+                state.search.$cachedPokemons.withLock { $0 = state.pokemons }
                 state.nextURL = nil
                 return startLoading(state: &state)
             case .pokemonsLoaded(let items, let url):
                 state.isLoading = false
                 state.error = nil
                 state.pokemons += items
+                state.search.$cachedPokemons.withLock { $0 = state.pokemons }
                 state.nextURL = url
                 return .none
-            case .pokemonsFound(let items):
-                state.isLoading = false
-                state.error = nil
-                state.searchedPokemons = items
-                return.none
             case .loadMoreItems:
                 state.isLoading = true
                 state.error = nil
@@ -116,13 +76,11 @@ struct PokemonListFeature {
             case .pokemonsFailed(let error):
                 state.isLoading = false
                 state.error = error
-                if state.isSearching {
-                    state.searchedPokemons = nil
-                }
                 return .none
-            case .resetResearch:
-                state.searchedPokemons = nil
-                state.searchText = ""
+            case .search(.delegate(.didClearSearch)):
+                state.error = nil
+                return .none
+            case .search:
                 return .none
             }
         }
@@ -145,38 +103,5 @@ struct PokemonListFeature {
             }
         }
         .cancellable(id: CancelID.fetchPokemons, cancelInFlight: true)
-    }
-    
-    private func searchPokemon(idOrName: String, state: inout State) -> Effect<Action> {
-        state.isLoading = true
-        state.error = nil
-        
-        guard !idOrName.isEmpty else { return .none }
-        
-        var pokemonsFound: [PokemonModel] = []
-        if let searchedID = Int(idOrName), let pokemonFound = state.pokemons.first(where: { $0.id == searchedID }) {
-            pokemonsFound = [pokemonFound]
-        } else {
-            pokemonsFound = state.pokemons.filter({ $0.name.lowercased().contains(idOrName.lowercased()) })
-        }
-        
-        guard pokemonsFound.isEmpty else {
-            return .send(.pokemonsFound(pokemonsFound))
-        }
-        
-        let url = URL(string: "https://pokeapi.co/api/v2/pokemon/\(idOrName.lowercased())")!
-        return .run { send in
-            do {
-                let pokemon = try await listClient.fetchPokemon(url).pokemon
-                await send(.pokemonsFound([pokemon]))
-            } catch {
-                guard case URLError.fileDoesNotExist = error else {
-                    await send(.pokemonsFailed(.serverError(error)))
-                    return
-                }
-                await send(.pokemonsFailed(.pokemonNotFound))
-            }
-        }
-        .cancellable(id: CancelID.searchPokemons, cancelInFlight: true)
     }
 }

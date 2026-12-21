@@ -30,10 +30,10 @@ struct PokemonModel: Equatable, Identifiable, Decodable, Sendable {
 struct Ability: Decodable, Hashable {
     let ability: Result
     let isHidden: Bool?
-}
-
-struct Result: Decodable, Hashable {
-    let name: String
+    
+    struct Result: Decodable, Hashable {
+        let name: String
+    }
 }
 
 //Pokemon Images
