@@ -153,7 +153,9 @@ struct ListView: View {
 #Preview("Loading") {
     ListView(
         store: Store(
-            initialState: PokemonListFeature.State(isLoading: true)
+            initialState: .init(
+                isLoading: true
+            )
         ) {
             PokemonListFeature()
         } withDependencies: {
@@ -168,7 +170,7 @@ struct ListView: View {
 #Preview("Server Error State") {
     ListView(
         store: Store(
-            initialState: PokemonListFeature.State(
+            initialState: .init(
                 error: .serverError(NSError(domain: "", code: 0))
             )
         ) {
@@ -181,19 +183,22 @@ struct ListView: View {
     )
 }
 
-//#Preview("Pokemon not found error state") {
-//    ListView(
-//        store: Store(
-//            initialState: PokemonListFeature.State(
-//                error: .none,
-//                searchText: "Prova"
-//            )
-//        ) {
-//            PokemonListFeature()
-//        } withDependencies: {
-//            $0.listClient.fetchPokemon = { _ in
-//                throw URLError(.notConnectedToInternet)
-//            }
-//        }
-//    )
-//}
+#Preview("Pokemon not found error state") {
+    ListView(
+        store: Store(
+            initialState: PokemonListFeature.State(
+                search: .init(
+                    query: "Test",
+                    error: .notFound
+                ),
+                error: .none,
+            )
+        ) {
+            PokemonListFeature()
+        } withDependencies: {
+            $0.listClient.fetchPokemon = { _ in
+                throw URLError(.notConnectedToInternet)
+            }
+        }
+    )
+}
