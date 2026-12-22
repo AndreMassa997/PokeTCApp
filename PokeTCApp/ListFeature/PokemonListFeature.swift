@@ -94,7 +94,6 @@ struct PokemonListFeature {
         return .run { send in
             do {
                 let items = try await listClient.fetchList(url)
-                try await Task.sleep(for: .seconds(2))
                 await send(.pokemonsLoaded(items.pokemons, nextURL: items.nextURL))
             } catch is CancellationError {
                 // Ignore cancellation when leaving the screen or starting a fresh fetch
